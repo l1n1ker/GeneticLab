@@ -15,9 +15,11 @@ import { errorMessage, ru } from '../i18n/ru';
 export interface DogmaPanelProps {
   /** Цепь со стола (для кнопки «Взять цепь со стола»). */
   boardSequence: string;
+  /** FR-3: вывести последовательность (мРНК) на рабочий стол как новую цепь. */
+  onPlaceSequence: (sequence: string) => void;
 }
 
-export function DogmaPanel({ boardSequence }: DogmaPanelProps) {
+export function DogmaPanel({ boardSequence, onPlaceSequence }: DogmaPanelProps) {
   const [input, setInput] = useState('');
   const [mrna, setMrna] = useState<string | null>(null);
   const [result, setResult] = useState<TranslationResult | null>(null);
@@ -114,6 +116,13 @@ export function DogmaPanel({ boardSequence }: DogmaPanelProps) {
         <div className="mt-2">
           <div className="text-xs text-slate-500 dark:text-slate-400">{ru.dogma.mrna}</div>
           <div className="font-mono text-base">5′-{mrna}-3′</div>
+          <button
+            type="button"
+            onClick={() => onPlaceSequence(mrna)}
+            className="mt-1 rounded-md bg-slate-200 px-2 py-1 text-xs font-medium text-slate-800 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-200"
+          >
+            {ru.dogma.placeMrna}
+          </button>
         </div>
       )}
 

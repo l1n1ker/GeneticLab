@@ -27,7 +27,7 @@
 | FR-23 | M1 | FEAT-005-pcr | TASK-007-pcr | `src/domain/pcr.test.ts`, `src/App.m1.test.tsx` |
 | FR-24 | M1 | FEAT-005-pcr | TASK-007-pcr | `src/domain/pcr.test.ts`, `src/App.m1.test.tsx` |
 | FR-25 | M2 | FEAT-005-pcr | — | — |
-| FR-26 | M1 | FEAT-006-inheritance | TASK-008-inheritance | `src/domain/inheritance.test.ts`, `src/App.m1.test.tsx` |
+| FR-26 | M1 | FEAT-006-inheritance | TASK-008-inheritance | `src/domain/inheritance.test.ts`, `src/App.m1.test.tsx`, `src/domain/sequence.test.ts` (placeChain/replaceChain) |
 | FR-27 | M1 | FEAT-006-inheritance | TASK-008-inheritance | `src/domain/inheritance.test.ts`, `src/App.m1.test.tsx` |
 | FR-28 | M2 | FEAT-006-inheritance | — | — |
 | FR-29…35 | M2 | FEAT-007-research-mode | — | — |

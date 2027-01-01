@@ -20,8 +20,10 @@ import {
   connectNucleotides,
   createInitialState,
   deriveChains,
+  placeChain,
   placeNucleotides,
   removeNucleotide,
+  replaceChain,
 } from './store';
 
 describe('DR-1 / FR-5: алфавит последовательности', () => {
@@ -165,6 +167,57 @@ describe('DR-3 / FR-2: соединение нуклеотидов в цепь',
     const r = canConnect(state, ids[0], ids[1]);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.code).toBe('MIXED_ALPHABET');
+  });
+
+  it('placeChain: готовая цепь размещается связанной (FR-3/FR-20/FR-22)', () => {
+    const r = placeChain(createInitialState(), 'ATGTTCTAA');
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.ids).toHaveLength(9);
+    expect(r.state.nucleotides).toHaveLength(9);
+    expect(r.state.bonds).toHaveLength(8);
+    expect(deriveChains(r.state)[0].sequence).toBe('ATGTTCTAA');
+  });
+
+  it('placeChain: РНК-цепь получает алфавит rna и комплемент по A-U', () => {
+    const r = placeChain(createInitialState(), 'AUG');
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const chain = deriveChains(r.state)[0];
+    expect(chain.alphabet).toBe('rna');
+    expect(chain.sequence).toBe('AUG');
+  });
+
+  it('placeChain: невалидная последовательность → ошибка', () => {
+    const r = placeChain(createInitialState(), 'ATX');
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('INVALID_SYMBOL');
+  });
+
+  it('replaceChain: мутация заменяет цепь на столе на месте', () => {
+    const placed = placeChain(createInitialState(), 'ATGTTATAA');
+    expect(placed.ok).toBe(true);
+    if (!placed.ok) return;
+    const first = placed.state.nucleotides[0];
+    const replaced = replaceChain(placed.state, placed.ids[0], 'ATGTTCTAA');
+    expect(replaced.ok).toBe(true);
+    if (!replaced.ok) return;
+    const chains = deriveChains(replaced.state);
+    expect(chains).toHaveLength(1);
+    expect(chains[0].sequence).toBe('ATGTTCTAA');
+    expect(replaced.state.nucleotides).toHaveLength(9);
+    expect(replaced.state.nucleotides[0]).toMatchObject({ x: first.x, y: first.y });
+  });
+
+  it('replaceChain: замена на цепь другой длины не оставляет старых нуклеотидов', () => {
+    const placed = placeChain(createInitialState(), 'ATGTTATAA');
+    expect(placed.ok).toBe(true);
+    if (!placed.ok) return;
+    const replaced = replaceChain(placed.state, placed.ids[2], 'ATGTAA');
+    expect(replaced.ok).toBe(true);
+    if (!replaced.ok) return;
+    expect(replaced.state.nucleotides).toHaveLength(6);
+    expect(deriveChains(replaced.state)[0].sequence).toBe('ATGTAA');
   });
 
   it('удаление нуклеотида разрывает цепь и пересчитывает фрагменты (FR-7)', () => {

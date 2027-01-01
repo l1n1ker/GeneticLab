@@ -13,6 +13,7 @@ export const ru = {
   },
   toolbar: {
     reagents: 'Реактивы',
+    punnett: 'Решётка Пеннета',
     clear: 'Очистить стол',
     example: 'Пример',
   },
@@ -73,6 +74,7 @@ export const ru = {
     stopNotFound: 'стоп-кодон не найден',
     empty: 'Введите последовательность или соберите цепь на столе.',
     useBoardChain: 'Взять цепь со стола',
+    placeMrna: 'Вывести мРНК на стол',
   },
   aa: {
     title: 'Аминокислота',
@@ -120,6 +122,7 @@ export const ru = {
     useBoardChain: 'Взять цепь со стола',
     hint: 'Позиции считаются от 1; замена меняет нуклеотид на выбранный.',
     placeOnBoard: 'Положить мутированную цепь на стол',
+    applyToBoard: 'Применить к цепи на столе',
     placed: 'Мутированная цепь добавлена на стол.',
   },
   pcr: {
@@ -137,6 +140,8 @@ export const ru = {
     empty: 'Заполните матрицу и праймеры и запустите ПЦР.',
     methodWallace: 'метод Уоллеса',
     methodChester: 'оценка Честера–Маршака',
+    useBoardMatrix: 'Взять матрицу со стола',
+    placeAmplicon: 'Положить ампликон на стол',
   },
   inheritance: {
     title: 'Решётка Пеннета',
@@ -154,6 +159,7 @@ export const ru = {
     recessive: 'Рецессивный фенотип',
     phenotypeOf: 'Фенотип',
     empty: 'Введите генотипы (например, Aa и Aa).',
+    close: 'Закрыть',
   },
   errors: {
     INVALID_SYMBOL: 'Недопустимый символ «{symbol}» в позиции {position}',

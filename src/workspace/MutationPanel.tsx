@@ -13,7 +13,10 @@ import { errorMessage, ru } from '../i18n/ru';
 
 export interface MutationPanelProps {
   boardSequence: string;
+  /** FR-20: новая мутированная цепь на столе. */
   onPlaceMutated: (sequence: string) => void;
+  /** FR-18/FR-20: применить мутацию к выбранной цепи на столе (заменить её). */
+  onApplyToBoard: (sequence: string) => void;
 }
 
 function effectLabel(effect: string): string {
@@ -31,7 +34,11 @@ function effectLabel(effect: string): string {
   }
 }
 
-export function MutationPanel({ boardSequence, onPlaceMutated }: MutationPanelProps) {
+export function MutationPanel({
+  boardSequence,
+  onPlaceMutated,
+  onApplyToBoard,
+}: MutationPanelProps) {
   const [seq, setSeq] = useState('');
   const [kind, setKind] = useState<MutationKind>('substitution');
   const [position, setPosition] = useState('5');
@@ -190,13 +197,24 @@ export function MutationPanel({ boardSequence, onPlaceMutated }: MutationPanelPr
               {result.proteinAfter.length ? result.proteinAfter.join('-') : '—'}
             </span>
           </div>
-          <button
-            type="button"
-            className="rounded-md bg-slate-200 px-2 py-1 text-xs font-medium text-slate-800 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-200"
-            onClick={() => onPlaceMutated(result.mutated)}
-          >
-            {ru.mutation.placeOnBoard}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            {boardSequence.length > 0 && (
+              <button
+                type="button"
+                className="rounded-md bg-sky-600 px-2 py-1 text-xs font-medium text-white hover:bg-sky-500"
+                onClick={() => onApplyToBoard(result.mutated)}
+              >
+                {ru.mutation.applyToBoard}
+              </button>
+            )}
+            <button
+              type="button"
+              className="rounded-md bg-slate-200 px-2 py-1 text-xs font-medium text-slate-800 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-200"
+              onClick={() => onPlaceMutated(result.mutated)}
+            >
+              {ru.mutation.placeOnBoard}
+            </button>
+          </div>
         </div>
       )}
 

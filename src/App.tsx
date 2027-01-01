@@ -8,9 +8,9 @@
 
 import { useMemo, useState } from 'react';
 import { GhostButton, PrimaryButton } from './components/ui';
-import { type BaseSymbol, DNA_ALPHABET } from './domain/data/nucleotides';
+import type { BaseSymbol } from './domain/data/nucleotides';
 import type { DomainError } from './domain/errors';
-import { checkComplement, normalizeSequence } from './domain/sequence';
+import { checkComplement } from './domain/sequence';
 import {
   type Chain,
   chainContaining,
@@ -18,13 +18,15 @@ import {
   createInitialState,
   deriveChains,
   type LabState,
+  placeChain,
   placeNucleotides,
   removeNucleotide,
+  replaceChain,
 } from './domain/store';
 import { errorMessage, ru } from './i18n/ru';
 import { DnaHelix } from './inspector3d/DnaHelix';
 import { DogmaPanel } from './workspace/DogmaPanel';
-import { InheritancePanel } from './workspace/InheritancePanel';
+import { InheritanceModal } from './workspace/InheritanceModal';
 import { MutationPanel } from './workspace/MutationPanel';
 import { PcrPanel } from './workspace/PcrPanel';
 import { ReagentsModal } from './workspace/ReagentsModal';
@@ -35,6 +37,7 @@ export function App() {
   const [state, setState] = useState<LabState>(createInitialState);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [reagentsOpen, setReagentsOpen] = useState(false);
+  const [punnettOpen, setPunnettOpen] = useState(false);
   const [error, setErrorText] = useState<string | null>(null);
   const [complementChoices, setComplementChoices] = useState<Record<string, BaseSymbol>>({});
 
@@ -82,18 +85,31 @@ export function App() {
     setComplementChoices((prev) => ({ ...prev, [`${chain.startId}:${index}`]: base }));
   }
 
-  /** FR-20: мутированная цепь кладётся на стол как новый объект (origin = мутация). */
-  function handlePlaceMutated(sequence: string) {
-    const norm = normalizeSequence(sequence);
-    if (!norm.ok) {
-      setErrorText(errorTextOf(norm));
+  /**
+   * FR-3/FR-20/FR-22/FR-30: вывод результата (цепь, мРНК, ампликон, мутация)
+   * на рабочий стол отдельной цепью.
+   */
+  function handlePlaceSequence(sequence: string) {
+    const r = placeChain(state, sequence);
+    if (!r.ok) {
+      setErrorText(errorTextOf(r));
       return;
     }
-    const symbols = norm.value.sequence
-      .toUpperCase()
-      .split('')
-      .filter((ch): ch is BaseSymbol => (DNA_ALPHABET as readonly string[]).includes(ch));
-    setState((prev) => placeNucleotides(prev, symbols).state);
+    setState(r.state);
+    setSelectedId(r.ids[r.ids.length - 1] ?? null);
+    setErrorText(null);
+  }
+
+  /** FR-18/FR-20: применить мутацию к выбранной цепи на столе (заменить её). */
+  function handleApplyMutated(sequence: string) {
+    if (!selectedId) return;
+    const r = replaceChain(state, selectedId, sequence);
+    if (!r.ok) {
+      setErrorText(errorTextOf(r));
+      return;
+    }
+    setState(r.state);
+    setSelectedId(r.ids[r.ids.length - 1] ?? null);
     setErrorText(null);
   }
 
@@ -105,28 +121,27 @@ export function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-2 dark:border-slate-800 dark:bg-slate-900">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-baseline gap-2">
           <span className="text-lg font-bold tracking-tight text-sky-700 dark:text-sky-400">
             {ru.app.title}
           </span>
           <span className="text-sm text-slate-500 dark:text-slate-400">{ru.app.subtitle}</span>
         </div>
-        <GhostButton onClick={handleClear} disabled={state.nucleotides.length === 0}>
-          {ru.toolbar.clear}
-        </GhostButton>
+        <div className="flex items-center gap-1">
+          <PrimaryButton size="sm" onClick={() => setReagentsOpen(true)}>
+            {ru.toolbar.reagents}
+          </PrimaryButton>
+          <GhostButton onClick={() => setPunnettOpen(true)}>{ru.toolbar.punnett}</GhostButton>
+          <GhostButton onClick={handleClear} disabled={state.nucleotides.length === 0}>
+            {ru.toolbar.clear}
+          </GhostButton>
+        </div>
       </header>
 
       <div className="flex flex-1 flex-col gap-3 p-3 lg:flex-row">
         <main className="flex min-w-0 flex-1 flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <PrimaryButton onClick={() => setReagentsOpen(true)}>
-              {ru.toolbar.reagents}
-            </PrimaryButton>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              {ru.board.selectHint}
-            </span>
-          </div>
+          <span className="text-xs text-slate-500 dark:text-slate-400">{ru.board.selectHint}</span>
 
           {error && (
             <div
@@ -145,13 +160,19 @@ export function App() {
             onRemove={handleRemove}
           />
 
-          <DogmaPanel boardSequence={activeChain?.sequence ?? ''} />
+          <DogmaPanel
+            boardSequence={activeChain?.sequence ?? ''}
+            onPlaceSequence={handlePlaceSequence}
+          />
           <MutationPanel
             boardSequence={activeChain?.sequence ?? ''}
-            onPlaceMutated={handlePlaceMutated}
+            onPlaceMutated={handlePlaceSequence}
+            onApplyToBoard={handleApplyMutated}
           />
-          <PcrPanel />
-          <InheritancePanel />
+          <PcrPanel
+            boardSequence={activeChain?.sequence ?? ''}
+            onPlaceSequence={handlePlaceSequence}
+          />
         </main>
 
         <aside className="flex w-full flex-col gap-3 lg:w-[340px]">
@@ -188,6 +209,7 @@ export function App() {
         onClose={() => setReagentsOpen(false)}
         onPlace={handlePlace}
       />
+      <InheritanceModal open={punnettOpen} onClose={() => setPunnettOpen(false)} />
     </div>
   );
 }

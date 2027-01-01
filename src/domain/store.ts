@@ -6,7 +6,7 @@
 
 import type { Alphabet, BaseSymbol } from './data/nucleotides';
 import type { DomainError, DomainResult } from './errors';
-import { canJoin } from './sequence';
+import { canJoin, normalizeSequence } from './sequence';
 
 export interface NucInstance {
   id: string;
@@ -37,6 +37,13 @@ export interface Chain {
 
 let counter = 0;
 
+/** Шаг сетки авторазмещения цепей (px): атом 48 px + зазор под подпись. */
+const CELL_X = 72;
+const CELL_Y = 96;
+const ROWS = 5;
+const ORIGIN_X = 80;
+const ORIGIN_Y = 80;
+
 function makeId(prefix: string): string {
   counter += 1;
   const cryptoObj = globalThis.crypto as Crypto | undefined;
@@ -60,13 +67,75 @@ export function placeNucleotides(
   const ids: string[] = [];
   for (const symbol of symbols) {
     const index = nucleotides.length;
-    const x = 80 + (index % 8) * 96;
-    const y = 120 + Math.floor(index / 8) * 96;
+    const x = ORIGIN_X + (index % 8) * 96;
+    const y = ORIGIN_Y + Math.floor(index / 8) * 96;
     const id = makeId('nuc');
     nucleotides.push({ id, symbol, x, y });
     ids.push(id);
   }
   return { state: { ...state, nucleotides }, ids };
+}
+
+/**
+ * FR-3/FR-20/FR-22/FR-30: размещение готовой цепи (результат транскрипции,
+ * мутации, ПЦР и т. п.) как связанной последовательности на столе.
+ * Цепь кладётся отдельным рядом в свободную область сетки — без наложений.
+ */
+export function placeChain(
+  state: LabState,
+  sequence: string,
+  origin?: { x: number; y: number },
+): { ok: true; state: LabState; ids: string[] } | DomainError {
+  const norm = normalizeSequence(sequence);
+  if (!norm.ok) return norm;
+  const symbols = norm.value.sequence.split('') as BaseSymbol[];
+  const nucleotides = [...state.nucleotides];
+  const bonds = [...state.bonds];
+  const ids: string[] = [];
+  const row = countChains(state) + 1;
+  const baseX = origin ? origin.x : ORIGIN_X;
+  const baseY = origin ? origin.y : ORIGIN_Y + row * CELL_Y;
+  for (let i = 0; i < symbols.length; i += 1) {
+    const id = makeId('nuc');
+    nucleotides.push({
+      id,
+      symbol: symbols[i],
+      x: baseX + (i % 10) * CELL_X,
+      y: baseY + Math.floor(i / 10) * ROWS * CELL_Y,
+    });
+    ids.push(id);
+  }
+  for (let i = 1; i < ids.length; i += 1) {
+    bonds.push({ id: makeId('bond'), from: ids[i - 1], to: ids[i] });
+  }
+  return { ok: true, state: { ...state, nucleotides, bonds }, ids };
+}
+
+/**
+ * FR-18/FR-20: применить мутацию к цепи, уже лежащей на столе:
+ * старая цепь удаляется, на её месте (та же точка привязки) строится новая.
+ */
+export function replaceChain(
+  state: LabState,
+  chainMemberId: string,
+  newSequence: string,
+): { ok: true; state: LabState; ids: string[] } | DomainError {
+  const norm = normalizeSequence(newSequence);
+  if (!norm.ok) return norm;
+  const chain = chainContaining(state, chainMemberId);
+  const first = state.nucleotides.find((n) => n.id === chain.startId);
+  const origin = first ? { x: first.x, y: first.y } : { x: ORIGIN_X, y: ORIGIN_Y };
+  const oldIds = new Set(chain.ids);
+  const cleaned: LabState = {
+    nucleotides: state.nucleotides.filter((n) => !oldIds.has(n.id)),
+    bonds: state.bonds.filter((b) => !oldIds.has(b.from) && !oldIds.has(b.to)),
+  };
+  return placeChain(cleaned, norm.value.sequence, origin);
+}
+
+function countChains(state: LabState): number {
+  const starts = state.nucleotides.filter((n) => !state.bonds.some((b) => b.to === n.id));
+  return starts.length;
 }
 
 function chainFrom(state: LabState, startId: string): Chain {

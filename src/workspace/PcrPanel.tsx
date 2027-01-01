@@ -3,14 +3,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Панель ПЦР (FR-22…24): матрица, праймеры, циклы → ампликон, копии 2^N, Tm.
+// Матрицу можно взять с рабочего стола, ампликон — вывести на стол.
 
 import { useState } from 'react';
-import { PrimaryButton } from '../components/ui';
+import { PrimaryButton, SecondaryButton } from '../components/ui';
 import type { DomainError } from '../domain/errors';
 import { type PcrResult, runPcr } from '../domain/pcr';
 import { errorMessage, ru } from '../i18n/ru';
 
-export function PcrPanel() {
+export interface PcrPanelProps {
+  /** Цепь со стола для кнопки «Взять матрицу со стола». */
+  boardSequence: string;
+  /** FR-22: вывести ампликон на рабочий стол как новую цепь. */
+  onPlaceSequence: (sequence: string) => void;
+}
+
+export function PcrPanel({ boardSequence, onPlaceSequence }: PcrPanelProps) {
   const [matrix, setMatrix] = useState('');
   const [forward, setForward] = useState('');
   const [reverse, setReverse] = useState('');
@@ -37,15 +45,22 @@ export function PcrPanel() {
       <h3 className="mb-2 text-sm font-semibold">{ru.pcr.title}</h3>
 
       <div className="flex flex-col gap-1.5">
-        <label className="flex flex-col gap-0.5 text-xs">
-          <span className="text-slate-500 dark:text-slate-400">{ru.pcr.matrix}</span>
-          <input
-            aria-label={ru.pcr.matrix}
-            value={matrix}
-            onChange={(e) => setMatrix(e.target.value)}
-            className="rounded border border-slate-300 px-2 py-1 font-mono text-sm dark:border-slate-600 dark:bg-slate-800"
-          />
-        </label>
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="flex flex-1 flex-col gap-0.5 text-xs">
+            <span className="text-slate-500 dark:text-slate-400">{ru.pcr.matrix}</span>
+            <input
+              aria-label={ru.pcr.matrix}
+              value={matrix}
+              onChange={(e) => setMatrix(e.target.value)}
+              className="w-full rounded border border-slate-300 px-2 py-1 font-mono text-sm dark:border-slate-600 dark:bg-slate-800"
+            />
+          </label>
+          {boardSequence.length > 0 && (
+            <SecondaryButton size="sm" onClick={() => setMatrix(boardSequence)}>
+              {ru.pcr.useBoardMatrix}
+            </SecondaryButton>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-1.5">
           <label className="flex flex-col gap-0.5 text-xs">
             <span className="text-slate-500 dark:text-slate-400">{ru.pcr.forward}</span>
@@ -110,6 +125,13 @@ export function PcrPanel() {
             {ru.pcr.tmReverse}: {result.reverseTm.value} °C (
             {result.reverseTm.method === 'wallace' ? ru.pcr.methodWallace : ru.pcr.methodChester})
           </div>
+          <button
+            type="button"
+            className="rounded-md bg-slate-200 px-2 py-1 text-xs font-medium text-slate-800 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-200"
+            onClick={() => onPlaceSequence(result.amplicon)}
+          >
+            {ru.pcr.placeAmplicon}
+          </button>
         </div>
       )}
 

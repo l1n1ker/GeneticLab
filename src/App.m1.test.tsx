@@ -28,7 +28,7 @@ describe('US-3: мутация — миссенс Leu → Phe (FR-17, FR-19, FR-
     expect(screen.getByText(/Все замены в позиции/)).toBeInTheDocument();
   });
 
-  it('FR-20: мутированную цепь можно положить на стол', async () => {
+  it('FR-20: мутированную цепь можно положить на стол связанной цепью', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -40,6 +40,33 @@ describe('US-3: мутация — миссенс Leu → Phe (FR-17, FR-19, FR-
     await user.click(screen.getByRole('button', { name: 'Применить мутацию' }));
     await user.click(screen.getByRole('button', { name: 'Положить мутированную цепь на стол' }));
 
+    expect(screen.getAllByRole('button', { name: /\((A|T|G|C)\)/ })).toHaveLength(9);
+    // цепь на столе связана и отображается в свойствах
+    expect(screen.getByText('5′-ATGTTCTAA-3′')).toBeInTheDocument();
+    expect(screen.getByText('3′-TACAAGATT-5′')).toBeInTheDocument();
+  });
+
+  it('FR-18/FR-20: мутация применяется к цепи на столе (заменяет её)', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.type(screen.getByLabelText('ДНК-последовательность'), 'ATGTTATAA');
+    const pos = screen.getByLabelText('Позиция (1…N)');
+    await user.clear(pos);
+    await user.type(pos, '6');
+    await user.selectOptions(screen.getByLabelText('Основание'), 'C');
+    await user.click(screen.getByRole('button', { name: 'Применить мутацию' }));
+    await user.click(screen.getByRole('button', { name: 'Положить мутированную цепь на стол' }));
+    expect(screen.getByText('5′-ATGTTCTAA-3′')).toBeInTheDocument();
+
+    // вторая мутация: позиция 5, T→A (нонсенс TTA → TAA) — применяем к цепи на столе
+    await user.clear(pos);
+    await user.type(pos, '5');
+    await user.selectOptions(screen.getByLabelText('Основание'), 'A');
+    await user.click(screen.getByRole('button', { name: 'Применить мутацию' }));
+    await user.click(screen.getByRole('button', { name: 'Применить к цепи на столе' }));
+
+    expect(screen.getByText('5′-ATGTAATAA-3′')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /\((A|T|G|C)\)/ })).toHaveLength(9);
   });
 
@@ -73,6 +100,35 @@ describe('US-4: ПЦР (FR-22…24)', () => {
     expect(screen.getByText(/Tm прямого праймера/)).toBeInTheDocument();
   });
 
+  it('FR-22: ампликон выводится на стол связанной цепью', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.type(screen.getByLabelText('Матрица (5′→3′)'), 'AAAATGCCCGGGTTT');
+    await user.type(screen.getByLabelText('Прямой праймер'), 'AAAATG');
+    await user.type(screen.getByLabelText('Обратный праймер'), 'AAACCCG');
+    await user.click(screen.getByRole('button', { name: 'Запустить ПЦР' }));
+    await user.click(screen.getByRole('button', { name: 'Положить ампликон на стол' }));
+
+    expect(screen.getAllByRole('button', { name: /\((A|T|G|C)\)/ })).toHaveLength(15);
+    // цепь на столе связана и показана в свойствах
+    expect(screen.getByText('5′-AAAATGCCCGGGTTT-3′')).toBeInTheDocument();
+    expect(screen.getByText('3′-TTTTACGGGCCCAAA-5′')).toBeInTheDocument();
+  });
+
+  it('FR-22: матрицу для ПЦР можно взять со стола', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    // получаем цепь на столе через вывод мРНК из центральной догмы
+    await user.type(screen.getByLabelText(/Введите последовательность/), 'ATGTTTTAA');
+    await user.click(screen.getByRole('button', { name: 'Транскрибировать' }));
+    await user.click(screen.getByRole('button', { name: 'Вывести мРНК на стол' }));
+
+    await user.click(screen.getByRole('button', { name: 'Взять матрицу со стола' }));
+    expect(screen.getByLabelText('Матрица (5′→3′)')).toHaveValue('AUGUUUUAA');
+  });
+
   it('праймер не найден → отказ с объяснением', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -86,11 +142,31 @@ describe('US-4: ПЦР (FR-22…24)', () => {
   });
 });
 
-describe('US-5: решётка Пеннета (FR-26, FR-27)', () => {
-  it('Aa × Aa → 25 / 50 / 25 %, фенотипы 75 / 25 %', async () => {
+describe('Центральная догма → рабочий стол (FR-3, FR-11)', () => {
+  it('мРНК можно вывести на стол как связанную цепь', async () => {
     const user = userEvent.setup();
     render(<App />);
 
+    await user.type(screen.getByLabelText(/Введите последовательность/), 'ATGTTTTAA');
+    await user.click(screen.getByRole('button', { name: 'Транскрибировать' }));
+    await user.click(screen.getByRole('button', { name: 'Вывести мРНК на стол' }));
+
+    expect(screen.getAllByRole('button', { name: /\((A|T|G|C|U)\)/ })).toHaveLength(9);
+    expect(screen.getByText('3′-UACAAAAUU-5′')).toBeInTheDocument();
+  });
+});
+
+describe('US-5: решётка Пеннета — модальное окно (FR-26, FR-27)', () => {
+  async function openPunnett(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: 'Решётка Пеннета' }));
+    return screen.getByRole('dialog', { name: 'Решётка Пеннета' });
+  }
+
+  it('открывается кнопкой в верхней панели и показывает 25 / 50 / 25 %', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await openPunnett(user);
     await user.click(screen.getByRole('button', { name: 'Рассчитать' }));
 
     expect(screen.getByText(/AA — 25 %/)).toBeInTheDocument();
@@ -100,10 +176,20 @@ describe('US-5: решётка Пеннета (FR-26, FR-27)', () => {
     expect(screen.getByText(/Рецессивный фенотип — 25 %/)).toBeInTheDocument();
   });
 
+  it('закрывается кнопкой «Закрыть»', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await openPunnett(user);
+    await user.click(screen.getByRole('button', { name: 'Закрыть' }));
+    expect(screen.queryByRole('dialog', { name: 'Решётка Пеннета' })).not.toBeInTheDocument();
+  });
+
   it('некорректный генотип → отказ с объяснением', async () => {
     const user = userEvent.setup();
     render(<App />);
 
+    await openPunnett(user);
     const mother = screen.getByLabelText('Генотип матери');
     await user.clear(mother);
     await user.type(mother, 'A');
@@ -116,6 +202,7 @@ describe('US-5: решётка Пеннета (FR-26, FR-27)', () => {
     const user = userEvent.setup();
     render(<App />);
 
+    await openPunnett(user);
     await user.selectOptions(screen.getByLabelText('Доминирование'), 'incomplete');
     await user.click(screen.getByRole('button', { name: 'Рассчитать' }));
 
