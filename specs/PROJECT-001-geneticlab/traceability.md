@@ -38,20 +38,24 @@
 | FR-34 | M2 | FEAT-007-research-mode | TASK-009-research-mode | `src/domain/research.test.ts`, `src/App.m2.test.tsx` |
 | FR-35 | M2 | FEAT-007-research-mode | TASK-009-research-mode | `src/domain/research.test.ts`, `src/App.m2.test.tsx` |
 | FR-36 | M0 | FEAT-001-sequence-core | TASK-005-inspector3d | `src/inspector3d/helix.test.ts`, `src/App.test.tsx` |
-| FR-37…38 | M2+ | FEAT-001-sequence-core | — | — |
+| FR-37 | v2+ | FEAT-001-sequence-core | — | — |
+| FR-38 | M3 | FEAT-001-sequence-core | TASK-012-polish | `src/App.m3.test.tsx` |
 | FR-39 | M2 | FEAT-009-platform | TASK-010-learning-platform | `src/domain/research.test.ts`, `src/App.m2.test.tsx` |
 | FR-40 | v2+ | FEAT-008-learning | — | — |
 | FR-41 | M2 | FEAT-008-learning | TASK-010-learning-platform | `content/missions/index.json`, `src/App.m2.test.tsx` |
 | FR-42 | M2 | FEAT-008-learning | TASK-010-learning-platform | `content/knowledge/*.json`, `tools/validateKb.mjs`, `src/App.m2.test.tsx` |
 | FR-43 | M2 | FEAT-009-platform | TASK-010-learning-platform | `src/theme.ts`, `src/App.m2.test.tsx` |
-| FR-44 | v2+ | FEAT-009-platform | — | — |
+| FR-44 | M3 | FEAT-009-platform | TASK-011-undo-events | `src/workspace/session.test.ts`, `src/App.m3.test.tsx` |
 | FR-45 | M2 | FEAT-008-learning | TASK-010-learning-platform | `content/examples/demo-workspace.json`, `src/App.m2.test.tsx` |
-| FR-46 | M2 (частично) | FEAT-009-platform | TASK-009-research-mode | `src/domain/sequence.test.ts` (placeChain) |
+| FR-46 | M3 | FEAT-009-platform | TASK-011-undo-events | `src/workspace/session.test.ts`, `src/App.m3.test.tsx`, `src/domain/sequence.test.ts` (placeChain) |
 | FR-47…49 | v2+ | FEAT-009-platform | — | — |
 | FR-50…52 | M0/M2 | FEAT-009-platform | TASK-001-scaffold, TASK-009-research-mode | `src/test/*.test.ts`, `src/domain/research.test.ts`, `src/App.m2.test.tsx` |
+| FR-53 | M3 | FEAT-009-platform | TASK-012-polish | `src/App.m3.test.tsx` |
+| FR-54 | M3 | FEAT-009-platform | TASK-012-polish | `src/App.m3.test.tsx` |
+| FR-55 | M3 | FEAT-009-platform | TASK-011-undo-events, TASK-012-polish | `src/App.m3.test.tsx` |
 | DR-1…3 | M0 | FEAT-002-dna-studio | TASK-002-domain-core | `src/domain/sequence.test.ts` |
 | DR-4…5 | M0/M1 | FEAT-003-central-dogma | TASK-004-central-dogma | `src/domain/centralDogma.test.ts` |
 | DR-7 | M1 | FEAT-004-mutations | TASK-006-mutations | `src/domain/mutations.test.ts`, `src/App.m1.test.tsx` |
-| NFR-1…6 | M0/M3 | FEAT-009-platform | TASK-001-scaffold | `src/test/*.test.ts`, CI |
+| NFR-1…6 | M0/M3 | FEAT-009-platform | TASK-001-scaffold, TASK-012-polish | `src/test/*.test.ts`, CI, `npm run build:offline` |
 
 **Правило:** пустая колонка TASK/тестов допустима только для требований будущих этапов (не текущего); на stage-gate не должно быть «сирот» среди требований этапа.

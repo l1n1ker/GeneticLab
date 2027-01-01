@@ -5,7 +5,7 @@
 // Модальное окно «Решётка Пеннета» (FR-26, FR-27): отдельная сущность,
 // открывается кнопкой в верхней панели (как «Реактивы»).
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PrimaryButton } from '../components/ui';
 import type { DomainError } from '../domain/errors';
 import { type DominanceMode, type PunnettResult, punnettSquare } from '../domain/inheritance';
@@ -22,6 +22,16 @@ export function InheritanceModal({ open, onClose }: InheritanceModalProps) {
   const [mode, setMode] = useState<DominanceMode>('complete');
   const [error, setError] = useState<DomainError | null>(null);
   const [result, setResult] = useState<PunnettResult | null>(null);
+
+  // FR-55: закрытие модалки по Esc.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
 
   if (!open) return null;
 

@@ -34,7 +34,12 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'ui',
-          include: ['src/App*.test.tsx', 'src/workspace/**/*.test.tsx', 'src/inspector3d/**/*.test.tsx'],
+          include: [
+            'src/App*.test.tsx',
+            'src/workspace/**/*.test.ts',
+            'src/workspace/**/*.test.tsx',
+            'src/inspector3d/**/*.test.tsx',
+          ],
           environment: 'jsdom',
           testTimeout: 40000,
         },

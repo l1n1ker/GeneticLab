@@ -112,7 +112,7 @@ export function PcrPanel({ boardSequence, onPlaceSequence }: PcrPanelProps) {
             {ru.pcr.amplicon}: <span className="font-mono break-all">{result.amplicon}</span>
           </div>
           <div>
-            {ru.pcr.length}: {result.ampliconLength} нт
+            {ru.pcr.length}: {result.ampliconLength} {ru.properties.lengthUnit}
           </div>
           <div>
             {ru.pcr.copies}: <span className="font-semibold">{result.copies}</span>

@@ -5,6 +5,7 @@
 // Словарь строк UI (NFR-5: RU первичен, строки — через словарь с первого дня).
 
 import type { DomainError } from '../domain/errors';
+import type { LabEvent } from '../workspace/session';
 
 export const ru = {
   app: {
@@ -18,6 +19,8 @@ export const ru = {
     example: 'Пример',
     knowledge: 'База знаний',
     missions: 'Задания',
+    log: 'Лента событий',
+    undo: 'Отменить',
     save: 'Сохранить стол',
     load: 'Загрузить стол',
   },
@@ -25,6 +28,29 @@ export const ru = {
     toggle: 'Переключить тему',
     light: 'Светлая тема',
     dark: 'Тёмная тема',
+    lightShort: 'Светлая',
+    darkShort: 'Тёмная',
+  },
+  visual: {
+    title: 'Настройки визуала',
+    size: 'Размер нуклеотидов',
+    sm: 'Компактный',
+    md: 'Обычный',
+    lg: 'Крупный',
+  },
+  log: {
+    title: 'Лента событий',
+    close: 'Закрыть',
+    empty: 'Событий пока нет.',
+    place: 'Размещены нуклеотиды: {count}',
+    connect: 'Соединение: {from} → {to}',
+    remove: 'Удалён нуклеотид {symbol}',
+    clear: 'Стол очищен',
+    placeChain: 'На стол выведена цепь {sequence}',
+    replaceChain: 'Цепь заменена на {sequence}',
+    load: 'Загружен стол из файла',
+    example: 'Загружен пример стола',
+    undo: 'Действие отменено',
   },
   reagents: {
     title: 'Реактивы',
@@ -202,6 +228,7 @@ export const ru = {
     variants: 'Варианты мРНК',
     variantsShown: 'показано',
     variantsTotal: 'всего',
+    aaUnit: 'а.к.',
     empty: 'Вставьте FASTA или последовательность и нажмите «Загрузить последовательность».',
   },
   learning: {
@@ -252,4 +279,29 @@ function interpolate(template: string, params?: Record<string, string | number>)
 export function errorMessage(err: DomainError): string {
   const template = ru.errors[err.code];
   return interpolate(template, err.params);
+}
+
+/** Текст события ленты (FR-44) через i18n-словарь. */
+export function eventText(event: LabEvent): string {
+  const d = event.data ?? {};
+  switch (event.kind) {
+    case 'place':
+      return interpolate(ru.log.place, d);
+    case 'connect':
+      return interpolate(ru.log.connect, d);
+    case 'remove':
+      return interpolate(ru.log.remove, d);
+    case 'clear':
+      return ru.log.clear;
+    case 'place-chain':
+      return interpolate(ru.log.placeChain, d);
+    case 'replace-chain':
+      return interpolate(ru.log.replaceChain, d);
+    case 'load':
+      return ru.log.load;
+    case 'example':
+      return ru.log.example;
+    case 'undo':
+      return ru.log.undo;
+  }
 }

@@ -5,7 +5,7 @@
 // Модалка «Реактивы» (FR-1, FR-28 в объёме M0): вкладки «Нуклеотиды» и «Гены»,
 // липкая информационная область и «поднос» со счётчиками.
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChipButton, PrimaryButton, SecondaryButton } from '../components/ui';
 import { type BaseSymbol, NUCLEOTIDES, PALETTE_ORDER } from '../domain/data/nucleotides';
 import { ru } from '../i18n/ru';
@@ -20,6 +20,16 @@ export interface ReagentsModalProps {
 export function ReagentsModal({ open, onClose, onPlace }: ReagentsModalProps) {
   const [selected, setSelected] = useState<BaseSymbol>('A');
   const [tray, setTray] = useState<BaseSymbol[]>([]);
+
+  // FR-55: закрытие модалки по Esc.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
 
   const counts = useMemo(() => {
     const map = new Map<BaseSymbol, number>();

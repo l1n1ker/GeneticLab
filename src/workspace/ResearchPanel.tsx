@@ -273,7 +273,7 @@ export function ResearchPanel({ onPlaceSequence }: ResearchPanelProps) {
                       longest && longest.strand === o.strand && longest.start === o.start;
                     return (
                       <li key={`${o.strand}-${o.frame}-${o.start}-${o.end}`}>
-                        {`${o.strand === 'sense' ? '+' : '−'}${o.frame + 1} ${o.start}…${o.end} · ${o.lengthAa} а.к. · ${o.protein}`}
+                        {`${o.strand === 'sense' ? '+' : '−'}${o.frame + 1} ${o.start}…${o.end} · ${o.lengthAa} ${ru.research.aaUnit} · ${o.protein}`}
                         {isLongest ? ` · ${ru.research.longest}` : ''}
                       </li>
                     );

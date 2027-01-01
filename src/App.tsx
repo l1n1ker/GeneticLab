@@ -2,14 +2,14 @@
 // Copyright (C) 2026 GeneticLab contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Корневой компонент приложения (M0–M2): связывает Domain Core, 2D-стол, свойства цепи,
-// центральную догму, мутации, ПЦР, научный режим, обучение и 3D-инспектор.
+// Корневой компонент приложения (M0–M3): связывает Domain Core, 2D-стол, свойства цепи,
+// центральную догму, мутации, ПЦР, научный режим, обучение, отмену действий и ленту событий.
 // Вся биология — в src/domain (правило SDD).
 
-import { type ChangeEvent, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import demoWorkspace from '../content/examples/demo-workspace.json';
 import { GhostButton, PrimaryButton } from './components/ui';
-import type { BaseSymbol } from './domain/data/nucleotides';
+import { type BaseSymbol, NUCLEOTIDES, PALETTE_ORDER } from './domain/data/nucleotides';
 import type { DomainError } from './domain/errors';
 import { checkComplement } from './domain/sequence';
 import {
@@ -31,6 +31,7 @@ import { KnowledgeBaseModal } from './learning/KnowledgeBaseModal';
 import { MissionsModal } from './learning/MissionsModal';
 import { useTheme } from './theme';
 import { DogmaPanel } from './workspace/DogmaPanel';
+import { EventLogModal } from './workspace/EventLogModal';
 import { InheritanceModal } from './workspace/InheritanceModal';
 import { MutationPanel } from './workspace/MutationPanel';
 import { PcrPanel } from './workspace/PcrPanel';
@@ -38,16 +39,21 @@ import { ReagentsModal } from './workspace/ReagentsModal';
 import { ResearchPanel } from './workspace/ResearchPanel';
 import { SequenceBoard } from './workspace/SequenceBoard';
 import { SequenceProperties } from './workspace/SequenceProperties';
+import { createSession, type SessionEventInput, sessionReducer } from './workspace/session';
+import { type NucSize, readStoredNucSize, storeNucSize } from './workspace/visualSettings';
 
 export function App() {
-  const [state, setState] = useState<LabState>(createInitialState);
+  const [session, dispatch] = useReducer(sessionReducer, createInitialState(), createSession);
+  const state = session.lab;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [reagentsOpen, setReagentsOpen] = useState(false);
   const [punnettOpen, setPunnettOpen] = useState(false);
   const [kbOpen, setKbOpen] = useState(false);
   const [missionsOpen, setMissionsOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
   const [error, setErrorText] = useState<string | null>(null);
   const [complementChoices, setComplementChoices] = useState<Record<string, BaseSymbol>>({});
+  const [nucSize, setNucSize] = useState<NucSize>(readStoredNucSize);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { mode, toggle: toggleTheme } = useTheme();
 
@@ -63,8 +69,41 @@ export function App() {
     return chains[0] ?? null;
   }, [state, selectedId, chains]);
 
+  /** FR-46: зафиксировать новое состояние стола (в историю отмены) и событие (FR-44). */
+  function commit(next: LabState, event?: SessionEventInput) {
+    dispatch({ type: 'commit', next, event });
+  }
+
+  /** FR-46: отменить последнее действие. */
+  function handleUndo() {
+    setSelectedId(null);
+    setErrorText(null);
+    dispatch({ type: 'undo' });
+  }
+
+  // FR-46 / FR-55: Ctrl+Z / ⌘Z — отмена действия (не перехватываем в полях ввода).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      setSelectedId(null);
+      setErrorText(null);
+      dispatch({ type: 'undo' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   function handlePlace(symbols: BaseSymbol[]) {
-    setState((prev) => placeNucleotides(prev, symbols).state);
+    const r = placeNucleotides(state, symbols);
+    commit(r.state, { kind: 'place', data: { count: symbols.length } });
     setErrorText(null);
   }
 
@@ -74,12 +113,18 @@ export function App() {
       setErrorText(errorTextOf(r));
       return;
     }
-    setState(r.state);
+    const from = state.nucleotides.find((n) => n.id === fromId);
+    const to = state.nucleotides.find((n) => n.id === toId);
+    commit(r.state, {
+      kind: 'connect',
+      data: { from: from?.symbol ?? '?', to: to?.symbol ?? '?' },
+    });
     setErrorText(null);
   }
 
   function handleRemove(id: string) {
-    setState((prev) => removeNucleotide(prev, id));
+    const nuc = state.nucleotides.find((n) => n.id === id);
+    commit(removeNucleotide(state, id), { kind: 'remove', data: { symbol: nuc?.symbol ?? '?' } });
     if (selectedId === id) setSelectedId(null);
     setErrorText(null);
   }
@@ -105,7 +150,7 @@ export function App() {
       setErrorText(errorTextOf(r));
       return;
     }
-    setState(r.state);
+    commit(r.state, { kind: 'place-chain', data: { sequence } });
     setSelectedId(r.ids[r.ids.length - 1] ?? null);
     setErrorText(null);
   }
@@ -118,12 +163,12 @@ export function App() {
       setErrorText(errorTextOf(r));
       return;
     }
-    setState(r.state);
+    commit(r.state, { kind: 'replace-chain', data: { sequence } });
     setSelectedId(r.ids[r.ids.length - 1] ?? null);
     setErrorText(null);
   }
 
-  function loadWorkspaceText(text: string) {
+  function loadWorkspaceText(text: string, kind: 'load' | 'example') {
     const parsed = parseWorkspaceFile(text);
     if (!parsed.ok) {
       setErrorText(errorTextOf(parsed));
@@ -134,14 +179,14 @@ export function App() {
       setErrorText(errorTextOf(applied));
       return;
     }
-    setState(applied.state);
+    commit(applied.state, { kind });
     setSelectedId(null);
     setErrorText(null);
   }
 
   /** FR-45: пример-стол из content/examples/demo-workspace.json. */
   function handleExample() {
-    loadWorkspaceText(JSON.stringify(demoWorkspace));
+    loadWorkspaceText(JSON.stringify(demoWorkspace), 'example');
   }
 
   /** FR-39: сохранение рабочего пространства в JSON-файл. */
@@ -169,16 +214,21 @@ export function App() {
     if (!file) return;
     try {
       const text = await file.text();
-      loadWorkspaceText(text);
+      loadWorkspaceText(text, 'load');
     } catch {
       setErrorText(ru.workspace.loadError);
     }
   }
 
   function handleClear() {
-    setState(createInitialState());
+    commit(createInitialState(), { kind: 'clear' });
     setSelectedId(null);
     setErrorText(null);
+  }
+
+  function handleNucSizeChange(size: NucSize) {
+    setNucSize(size);
+    storeNucSize(size);
   }
 
   return (
@@ -197,6 +247,7 @@ export function App() {
           <GhostButton onClick={() => setPunnettOpen(true)}>{ru.toolbar.punnett}</GhostButton>
           <GhostButton onClick={() => setKbOpen(true)}>{ru.toolbar.knowledge}</GhostButton>
           <GhostButton onClick={() => setMissionsOpen(true)}>{ru.toolbar.missions}</GhostButton>
+          <GhostButton onClick={() => setLogOpen(true)}>{ru.toolbar.log}</GhostButton>
           <GhostButton onClick={handleExample}>{ru.toolbar.example}</GhostButton>
           <GhostButton onClick={handleSave} disabled={state.nucleotides.length === 0}>
             {ru.toolbar.save}
@@ -210,8 +261,11 @@ export function App() {
             className="hidden"
             onChange={handleFileChosen}
           />
+          <GhostButton onClick={handleUndo} disabled={session.history.length === 0} title="Ctrl+Z">
+            {ru.toolbar.undo}
+          </GhostButton>
           <GhostButton onClick={toggleTheme} aria-label={ru.theme.toggle} title={ru.theme.toggle}>
-            {mode === 'dark' ? 'Светлая' : 'Тёмная'}
+            {mode === 'dark' ? ru.theme.lightShort : ru.theme.darkShort}
           </GhostButton>
           <GhostButton onClick={handleClear} disabled={state.nucleotides.length === 0}>
             {ru.toolbar.clear}
@@ -238,6 +292,7 @@ export function App() {
             onSelect={setSelectedId}
             onConnect={handleConnect}
             onRemove={handleRemove}
+            nucSize={nucSize}
           />
 
           <DogmaPanel
@@ -262,6 +317,27 @@ export function App() {
             choices={complementChoices}
             onChooseComplement={handleChooseComplement}
           />
+
+          <section
+            aria-label={ru.visual.title}
+            className="rounded-lg border border-slate-200 bg-white p-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+          >
+            <h3 className="mb-2 text-sm font-semibold">{ru.visual.title}</h3>
+            <label className="flex flex-col gap-0.5 text-xs">
+              <span className="text-slate-500 dark:text-slate-400">{ru.visual.size}</span>
+              <select
+                aria-label={ru.visual.size}
+                value={nucSize}
+                onChange={(e) => handleNucSizeChange(e.target.value as NucSize)}
+                className="rounded border border-slate-300 bg-white px-1 py-1 text-sm dark:border-slate-600 dark:bg-slate-800"
+              >
+                <option value="sm">{ru.visual.sm}</option>
+                <option value="md">{ru.visual.md}</option>
+                <option value="lg">{ru.visual.lg}</option>
+              </select>
+            </label>
+          </section>
+
           <section
             aria-label={ru.inspector3d.title}
             className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900"
@@ -277,6 +353,18 @@ export function App() {
                 <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                   {ru.inspector3d.caption}
                 </p>
+                {/* FR-38: легенда оснований */}
+                <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
+                  {PALETTE_ORDER.map((s) => (
+                    <span key={s} className="flex items-center gap-1">
+                      <span
+                        className="inline-block h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: NUCLEOTIDES[s].color }}
+                      />
+                      {`${s} — ${NUCLEOTIDES[s].name}`}
+                    </span>
+                  ))}
+                </div>
               </>
             ) : (
               <p className="text-xs text-slate-500 dark:text-slate-400">{ru.inspector3d.empty}</p>
@@ -293,6 +381,7 @@ export function App() {
       <InheritanceModal open={punnettOpen} onClose={() => setPunnettOpen(false)} />
       <KnowledgeBaseModal open={kbOpen} onClose={() => setKbOpen(false)} />
       <MissionsModal open={missionsOpen} onClose={() => setMissionsOpen(false)} />
+      <EventLogModal open={logOpen} onClose={() => setLogOpen(false)} events={session.events} />
     </div>
   );
 }
