@@ -35,11 +35,9 @@ export function SequenceBoard({
   }
 
   return (
-    <button
-      type="button"
-      aria-label="Рабочий стол: снять выделение"
-      className="board-dots relative block h-full min-h-[320px] w-full cursor-default rounded-lg border border-slate-200 bg-slate-50 text-left dark:border-slate-700 dark:bg-slate-900"
-      onClick={() => onSelect(null)}
+    <section
+      aria-label={ru.board.chainLabel}
+      className="board-dots relative block h-full min-h-[320px] w-full rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900"
     >
       <div className="relative" style={{ width: 900, height: 420 }}>
         {state.nucleotides.map((nuc) => {
@@ -132,6 +130,6 @@ export function SequenceBoard({
           })}
         </svg>
       </div>
-    </button>
+    </section>
   );
 }

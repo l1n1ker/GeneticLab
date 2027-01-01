@@ -1,0 +1,5 @@
+{
+  "format": "geneticlab-workspace",
+  "version": 1,
+  "chains": ["ATGTTATAA", "AUGUUUUAA"]
+}

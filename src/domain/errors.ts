@@ -2,7 +2,7 @@
 // Copyright (C) 2026 GeneticLab contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Структурированные ошибки домена (NFR-5: текст — через i18n-словарь).
+// Domain Core: правила ошибок (NFR-5: текст — через i18n-словарь).
 
 export type DomainErrorCode =
   | 'INVALID_SYMBOL'
@@ -20,7 +20,11 @@ export type DomainErrorCode =
   | 'NO_PRIMER_SITE'
   | 'PRIMER_DIRECTION'
   | 'INVALID_GENOTYPE'
-  | 'INVALID_CYCLES';
+  | 'INVALID_CYCLES'
+  | 'INVALID_FASTA'
+  | 'TOO_LONG'
+  | 'INVALID_AMINO_ACID'
+  | 'INVALID_WORKSPACE_FILE';
 
 export interface DomainError {
   ok: false;

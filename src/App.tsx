@@ -2,11 +2,12 @@
 // Copyright (C) 2026 GeneticLab contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Корневой компонент приложения (M0–M1): связывает Domain Core, 2D-стол, свойства цепи,
-// центральную догму, мутации, ПЦР, наследование и 3D-инспектор.
+// Корневой компонент приложения (M0–M2): связывает Domain Core, 2D-стол, свойства цепи,
+// центральную догму, мутации, ПЦР, научный режим, обучение и 3D-инспектор.
 // Вся биология — в src/domain (правило SDD).
 
-import { useMemo, useState } from 'react';
+import { type ChangeEvent, useMemo, useRef, useState } from 'react';
+import demoWorkspace from '../content/examples/demo-workspace.json';
 import { GhostButton, PrimaryButton } from './components/ui';
 import type { BaseSymbol } from './domain/data/nucleotides';
 import type { DomainError } from './domain/errors';
@@ -23,13 +24,18 @@ import {
   removeNucleotide,
   replaceChain,
 } from './domain/store';
+import { applyWorkspace, parseWorkspaceFile, serializeWorkspaceJson } from './domain/workspaceFile';
 import { errorMessage, ru } from './i18n/ru';
 import { DnaHelix } from './inspector3d/DnaHelix';
+import { KnowledgeBaseModal } from './learning/KnowledgeBaseModal';
+import { MissionsModal } from './learning/MissionsModal';
+import { useTheme } from './theme';
 import { DogmaPanel } from './workspace/DogmaPanel';
 import { InheritanceModal } from './workspace/InheritanceModal';
 import { MutationPanel } from './workspace/MutationPanel';
 import { PcrPanel } from './workspace/PcrPanel';
 import { ReagentsModal } from './workspace/ReagentsModal';
+import { ResearchPanel } from './workspace/ResearchPanel';
 import { SequenceBoard } from './workspace/SequenceBoard';
 import { SequenceProperties } from './workspace/SequenceProperties';
 
@@ -38,8 +44,12 @@ export function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [reagentsOpen, setReagentsOpen] = useState(false);
   const [punnettOpen, setPunnettOpen] = useState(false);
+  const [kbOpen, setKbOpen] = useState(false);
+  const [missionsOpen, setMissionsOpen] = useState(false);
   const [error, setErrorText] = useState<string | null>(null);
   const [complementChoices, setComplementChoices] = useState<Record<string, BaseSymbol>>({});
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { mode, toggle: toggleTheme } = useTheme();
 
   const chains = useMemo(() => deriveChains(state), [state]);
 
@@ -113,6 +123,58 @@ export function App() {
     setErrorText(null);
   }
 
+  function loadWorkspaceText(text: string) {
+    const parsed = parseWorkspaceFile(text);
+    if (!parsed.ok) {
+      setErrorText(errorTextOf(parsed));
+      return;
+    }
+    const applied = applyWorkspace(parsed.chains);
+    if (!applied.ok) {
+      setErrorText(errorTextOf(applied));
+      return;
+    }
+    setState(applied.state);
+    setSelectedId(null);
+    setErrorText(null);
+  }
+
+  /** FR-45: пример-стол из content/examples/demo-workspace.json. */
+  function handleExample() {
+    loadWorkspaceText(JSON.stringify(demoWorkspace));
+  }
+
+  /** FR-39: сохранение рабочего пространства в JSON-файл. */
+  function handleSave() {
+    try {
+      const json = serializeWorkspaceJson(state);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'geneticlab-workspace.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setErrorText(null);
+    } catch {
+      setErrorText(ru.workspace.saveError);
+    }
+  }
+
+  async function handleFileChosen(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      loadWorkspaceText(text);
+    } catch {
+      setErrorText(ru.workspace.loadError);
+    }
+  }
+
   function handleClear() {
     setState(createInitialState());
     setSelectedId(null);
@@ -128,11 +190,29 @@ export function App() {
           </span>
           <span className="text-sm text-slate-500 dark:text-slate-400">{ru.app.subtitle}</span>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <PrimaryButton size="sm" onClick={() => setReagentsOpen(true)}>
             {ru.toolbar.reagents}
           </PrimaryButton>
           <GhostButton onClick={() => setPunnettOpen(true)}>{ru.toolbar.punnett}</GhostButton>
+          <GhostButton onClick={() => setKbOpen(true)}>{ru.toolbar.knowledge}</GhostButton>
+          <GhostButton onClick={() => setMissionsOpen(true)}>{ru.toolbar.missions}</GhostButton>
+          <GhostButton onClick={handleExample}>{ru.toolbar.example}</GhostButton>
+          <GhostButton onClick={handleSave} disabled={state.nucleotides.length === 0}>
+            {ru.toolbar.save}
+          </GhostButton>
+          <GhostButton onClick={() => fileInputRef.current?.click()}>{ru.toolbar.load}</GhostButton>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            aria-label={ru.toolbar.load}
+            className="hidden"
+            onChange={handleFileChosen}
+          />
+          <GhostButton onClick={toggleTheme} aria-label={ru.theme.toggle} title={ru.theme.toggle}>
+            {mode === 'dark' ? 'Светлая' : 'Тёмная'}
+          </GhostButton>
           <GhostButton onClick={handleClear} disabled={state.nucleotides.length === 0}>
             {ru.toolbar.clear}
           </GhostButton>
@@ -173,6 +253,7 @@ export function App() {
             boardSequence={activeChain?.sequence ?? ''}
             onPlaceSequence={handlePlaceSequence}
           />
+          <ResearchPanel onPlaceSequence={handlePlaceSequence} />
         </main>
 
         <aside className="flex w-full flex-col gap-3 lg:w-[340px]">
@@ -210,6 +291,8 @@ export function App() {
         onPlace={handlePlace}
       />
       <InheritanceModal open={punnettOpen} onClose={() => setPunnettOpen(false)} />
+      <KnowledgeBaseModal open={kbOpen} onClose={() => setKbOpen(false)} />
+      <MissionsModal open={missionsOpen} onClose={() => setMissionsOpen(false)} />
     </div>
   );
 }
