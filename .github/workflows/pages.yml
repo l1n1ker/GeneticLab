@@ -1,0 +1,57 @@
+# GeneticLab — interactive genetics lab
+# Copyright (C) 2026 GeneticLab contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# Публикация статической сборки на GitHub Pages (бесплатный хостинг, NFR-3).
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci
+      - run: npx tsc -b
+      - run: npx biome check src tools
+      - run: npm run coverage
+      - run: npm audit --omit=dev
+      - run: node tools/validateKb.mjs
+      - run: npx vite build --base=/GeneticLab/
+      - name: Offline artifact integrity
+        run: |
+          npx vite build --base=./ --outDir dist-offline
+          grep -q 'src="./assets/' dist-offline/index.html
+      - uses: actions/upload-pages-artifact@v3
+        if: matrix.node-version == 24
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

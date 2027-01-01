@@ -1,0 +1,33 @@
+GeneticLab — interactive genetics lab
+Copyright (C) 2026 GeneticLab contributors
+
+Продукт распространяется по AGPL-3.0-only (см. LICENSE).
+Контент и данные (последовательности, справочники, тексты) — по CC-BY 4.0.
+
+Сторонние компоненты и их лицензии (правило LR-1, SPEC.md раздел 12)
+====================================================================
+
+Runtime-зависимости:
+- React, React DOM (https://react.dev) — MIT
+- three.js (https://threejs.org) — MIT
+
+Инструменты сборки и тестирования (devDependencies):
+- Vite, @vitejs/plugin-react (https://vite.dev) — MIT
+- TypeScript (https://www.typescriptlang.org) — Apache-2.0
+- Tailwind CSS, @tailwindcss/vite (https://tailwindcss.com) — MIT
+- Vitest (https://vitest.dev) — MIT
+- Biome (https://biomejs.dev) — MIT OR Apache-2.0; линтер и форматтер (biome.json)
+- @types/node (https://github.com/DefinitelyTyped/DefinitelyTyped) — MIT
+- @vitest/coverage-v8 (https://vitest.dev) — MIT; покрытие тестами (npm run coverage)
+- jsdom (https://github.com/jsdom/jsdom) — MIT
+- Testing Library (@testing-library/react, jest-dom, user-event) — MIT
+
+Данные (снапшоты в репозитории, NFR-4):
+- NCBI Genetic Code, таблица 1 (https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/wprintgc.cgi) —
+  данные в общественном достоянии (US Government work); стандартная таблица кодонов
+  в src/domain/data/codons.ts.
+- PDB / UniProt (https://www.rcsb.org, https://www.uniprot.org) — структуры и
+  последовательности белков (CC0, M2+); снимки с фиксацией источника и даты.
+
+Заимствованного кода на данный момент нет; вся логика и UI — собственная
+реализация по SPEC.md.

@@ -1,0 +1,37 @@
+/* GeneticLab — interactive genetics lab
+   Copyright (C) 2026 GeneticLab contributors
+   SPDX-License-Identifier: AGPL-3.0-only */
+
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M4 2l16 8-7 1.5L9.5 19z' fill='%23000' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 4 2, default;
+}
+body {
+  cursor: var(--cursor-arrow);
+}
+button,
+a,
+[role="button"] {
+  cursor: var(--cursor-arrow);
+}
+
+/* Слабая точечная сетка 2D-стола (NFR-6 контраст, визуальная опора). */
+.board-dots {
+  background-image: radial-gradient(circle, rgb(100 116 139 / 0.28) 1px, transparent 1.5px);
+  background-size: 24px 24px;
+}
+.dark .board-dots {
+  background-image: radial-gradient(circle, rgb(148 163 184 / 0.3) 1px, transparent 1.5px);
+}
+
+input,
+textarea {
+  caret-color: rgb(15 23 42);
+}
+.dark input,
+.dark textarea {
+  caret-color: rgb(226 232 240);
+}

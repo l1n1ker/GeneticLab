@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-ssr
+dist-offline
+*.local
+.vite
+coverage
+.key
+*.key
+geneticlab-*-offline.zip
+*.zip
+.DS_Store
