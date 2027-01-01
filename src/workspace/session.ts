@@ -16,7 +16,8 @@ export type EventKind =
   | 'replace-chain'
   | 'load'
   | 'example'
-  | 'undo';
+  | 'undo'
+  | 'move';
 
 export interface LabEvent {
   id: string;
@@ -42,7 +43,8 @@ export const UNDO_LIMIT = 20;
 export type SessionAction =
   | { type: 'commit'; next: LabState; event?: SessionEventInput }
   | { type: 'undo' }
-  | { type: 'move'; id: string; x: number; y: number };
+  | { type: 'move'; id: string; x: number; y: number }
+  | { type: 'moveEnd'; previous: LabState };
 
 export function createSession(lab: LabState): SessionState {
   return { lab, history: [], events: [], seq: 0 };
@@ -50,8 +52,19 @@ export function createSession(lab: LabState): SessionState {
 
 export function sessionReducer(s: SessionState, a: SessionAction): SessionState {
   if (a.type === 'move') {
-    // FR-7: перемещение нуклеотида транзиентно — без истории отмены и ленты событий.
+    // FR-7: перетаскивание — транзиентно (лента/история обновляются в moveEnd).
     return { ...s, lab: moveNucleotide(s.lab, a.id, a.x, a.y) };
+  }
+  if (a.type === 'moveEnd') {
+    // Конец перетаскивания: в историю кладём состояние ДО перетаскивания.
+    if (a.previous === s.lab) return s;
+    const seq = s.seq + 1;
+    return {
+      lab: s.lab,
+      history: [...s.history, a.previous].slice(-UNDO_LIMIT),
+      events: [...s.events, { id: `ev-${seq}`, seq, kind: 'move' }],
+      seq,
+    };
   }
   if (a.type === 'undo') {
     if (s.history.length === 0) return s;

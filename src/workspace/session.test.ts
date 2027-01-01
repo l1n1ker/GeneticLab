@@ -4,7 +4,13 @@
 
 // Тесты сессии: история отмены (FR-46) и лента событий (FR-44).
 
-import { createInitialState, placeChain } from '../domain/store';
+import {
+  BOARD_HEIGHT,
+  BOARD_WIDTH,
+  CLAMP_MARGIN,
+  createInitialState,
+  placeChain,
+} from '../domain/store';
 import { createSession, sessionReducer, UNDO_LIMIT } from './session';
 
 function placed(seq: string) {
@@ -82,6 +88,55 @@ describe('FR-7 (v0.6): перемещение нуклеотида — тран�
     const low = sessionReducer(s0, { type: 'move', id, x: -100, y: -50 });
     expect(low.lab.nucleotides[0]).toMatchObject({ x: 0, y: 0 });
     const high = sessionReducer(s0, { type: 'move', id, x: 5000, y: 5000 });
-    expect(high.lab.nucleotides[0]).toMatchObject({ x: 900 - 64, y: 420 - 64 });
+    // v0.7: мир стола 1200×900, кламп по краю с запасом CLAMP_MARGIN.
+    expect(high.lab.nucleotides[0]).toMatchObject({
+      x: BOARD_WIDTH - CLAMP_MARGIN,
+      y: BOARD_HEIGHT - CLAMP_MARGIN,
+    });
+  });
+
+  it('moveEnd кладёт в историю состояние ДО перетаскивания и пишет одно событие move', () => {
+    const s0 = createSession(placed('A'));
+    const id = s0.lab.nucleotides[0].id;
+    const before = s0.lab;
+    let s = sessionReducer(s0, { type: 'move', id, x: 200, y: 150 });
+    s = sessionReducer(s, { type: 'move', id, x: 220, y: 170 });
+    // промежуточные move не трогают историю и ленту
+    expect(s.history).toHaveLength(0);
+    expect(s.events).toHaveLength(0);
+    s = sessionReducer(s, { type: 'moveEnd', previous: before });
+    expect(s.lab.nucleotides[0]).toMatchObject({ x: 220, y: 170 });
+    expect(s.history).toHaveLength(1);
+    expect(s.history[0].nucleotides[0]).toMatchObject({
+      x: before.nucleotides[0].x,
+      y: before.nucleotides[0].y,
+    });
+    expect(s.events).toHaveLength(1);
+    expect(s.events[0]).toMatchObject({ seq: 1, kind: 'move' });
+    // undo возвращает нуклеотид на позицию до drag
+    const undone = sessionReducer(s, { type: 'undo' });
+    expect(undone.lab.nucleotides[0]).toMatchObject({
+      x: before.nucleotides[0].x,
+      y: before.nucleotides[0].y,
+    });
+  });
+
+  it('moveEnd без изменения состояния — no-op (история и лента не растут)', () => {
+    const s0 = createSession(placed('A'));
+    const same = sessionReducer(s0, { type: 'moveEnd', previous: s0.lab });
+    expect(same).toBe(s0);
+    expect(same.history).toHaveLength(0);
+    expect(same.events).toHaveLength(0);
+  });
+
+  it('moveEnd ограничивает историю лимитом UNDO_LIMIT', () => {
+    let s = createSession(placed('A'));
+    const id = s.lab.nucleotides[0].id;
+    for (let i = 0; i < UNDO_LIMIT + 5; i++) {
+      const before = s.lab;
+      s = sessionReducer(s, { type: 'move', id, x: 10 + i, y: 10 + i });
+      s = sessionReducer(s, { type: 'moveEnd', previous: before });
+    }
+    expect(s.history.length).toBe(UNDO_LIMIT);
   });
 });

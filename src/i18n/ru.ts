@@ -51,6 +51,7 @@ export const ru = {
     load: 'Загружен стол из файла',
     example: 'Загружен пример стола',
     undo: 'Действие отменено',
+    move: 'Нуклеотид перемещён',
   },
   reagents: {
     title: 'Реактивы',
@@ -77,8 +78,10 @@ export const ru = {
     remove: 'Удалить нуклеотид',
     connect: 'Соединить',
     connect5: 'Соединить с 5′-концом',
-    selectHint: 'Выберите нуклеотид, затем нажмите «Соединить» на другом нуклеотиде.',
+    selectHint:
+      'Соединяйте кликом: нуклеотид → другой нуклеотид. Тяните нуклеотид, чтобы переместить; тяните пустое место стола (рука), чтобы панорамировать; Ctrl+колесо — размер нуклеотидов.',
     chainLabel: 'Цепь',
+    minimapAria: 'Миникарта: клик или перетаскивание — переместить вид стола',
   },
   properties: {
     title: 'Свойства цепи',
@@ -304,5 +307,7 @@ export function eventText(event: LabEvent): string {
       return ru.log.example;
     case 'undo':
       return ru.log.undo;
+    case 'move':
+      return ru.log.move;
   }
 }

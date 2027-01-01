@@ -37,17 +37,19 @@ export interface Chain {
 
 let counter = 0;
 
-/** Шаг сетки авторазмещения цепей (px): атом 48 px + зазор под подпись. */
+/** Шаг колонок сетки цепей (px): кольцо 48 px + зазор под линии связи. */
 const CELL_X = 72;
-const CELL_Y = 96;
-const ROWS = 5;
 const ORIGIN_X = 80;
 const ORIGIN_Y = 80;
+/** Зазор слева/сверху до сетки цепей (px): место под подписи 5'/3' и стрелки. */
+const GRID_MARGIN = 44;
+/** Вертикальный шаг строк цепей (px): нуклеотид 48 + кнопки + подпись концов. */
+const GRID_ROWS_STEP = 140;
 
-/** Размеры рабочего стола (FR-54); координаты нуклеотидов клампятся в границы. */
-export const BOARD_WIDTH = 900;
-export const BOARD_HEIGHT = 420;
-const CLAMP_MARGIN = 64;
+/** Размеры «мира» рабочего стола (v0.7: панорамируемое поле); координаты клампятся. */
+export const BOARD_WIDTH = 1200;
+export const BOARD_HEIGHT = 900;
+export const CLAMP_MARGIN = 80;
 
 function makeId(prefix: string): string {
   counter += 1;
@@ -98,15 +100,19 @@ export function placeChain(
   const bonds = [...state.bonds];
   const ids: string[] = [];
   const row = countChains(state) + 1;
-  const baseX = origin ? origin.x : ORIGIN_X;
-  const baseY = origin ? origin.y : ORIGIN_Y + row * CELL_Y;
+  /**
+   * v0.7: цепь раскладывается по колонкам-сетке (шаг 72 px — кольца 48 px не
+   * наезжают друг на друга, линии связей видны). Строки идут с шагом 140 px.
+   */
+  const left = origin ? origin.x : GRID_MARGIN;
+  const top = origin ? origin.y : GRID_MARGIN + row * GRID_ROWS_STEP;
   for (let i = 0; i < symbols.length; i += 1) {
     const id = makeId('nuc');
     nucleotides.push({
       id,
       symbol: symbols[i],
-      x: baseX + (i % 10) * CELL_X,
-      y: baseY + Math.floor(i / 10) * ROWS * CELL_Y,
+      x: left + (i % 10) * CELL_X,
+      y: top + Math.floor(i / 10) * GRID_ROWS_STEP,
     });
     ids.push(id);
   }

@@ -2,13 +2,13 @@
 
 | FR | Этап | FEAT | TASK | Тесты |
 |---|---|---|---|---|
-| FR-1 | M0 | FEAT-002-dna-studio | TASK-003-workspace-2d, TASK-013-interactive-board | `src/Workspace/*.test.tsx`, `src/App.test.tsx`, `src/App.board.test.tsx` |
+| FR-1 | M0 | FEAT-002-dna-studio | TASK-003-workspace-2d, TASK-013-interactive-board, TASK-014-board-pan-minimap | `src/Workspace/*.test.tsx`, `src/App.test.tsx`, `src/App.board.test.tsx` |
 | FR-2 | M0 | FEAT-002-dna-studio | TASK-003-workspace-2d, TASK-013-interactive-board | `src/domain/sequence.test.ts`, `src/App.test.tsx`, `src/App.board.test.tsx` |
 | FR-3 | M0 | FEAT-002-dna-studio | TASK-002-domain-core | `src/domain/sequence.test.ts` |
 | FR-4 | M0 | FEAT-002-dna-studio | TASK-002-domain-core | `src/domain/sequence.test.ts` |
 | FR-5 | M0 | FEAT-002-dna-studio | TASK-002-domain-core | `src/domain/sequence.test.ts` |
 | FR-6 | M0 | FEAT-002-dna-studio | TASK-003-workspace-2d | `src/App.test.tsx` |
-| FR-7 | M0/M1 | FEAT-002-dna-studio, FEAT-003-central-dogma | TASK-013-interactive-board | `src/App.board.test.tsx`, `src/workspace/session.test.ts`, `src/App.test.tsx` |
+| FR-7 | M0/M1 | FEAT-002-dna-studio, FEAT-003-central-dogma | TASK-013-interactive-board, TASK-014-board-pan-minimap | `src/App.board.test.tsx`, `src/workspace/session.test.ts`, `src/App.test.tsx` |
 | FR-8 | M0 | FEAT-002-dna-studio | TASK-002-domain-core | `src/domain/sequence.test.ts` |
 | FR-9 | M0 | FEAT-003-central-dogma | TASK-004-central-dogma | `src/domain/centralDogma.test.ts` |
 | FR-10 | M1 | FEAT-002-dna-studio | — | — |
@@ -47,11 +47,11 @@
 | FR-43 | M2 | FEAT-009-platform | TASK-010-learning-platform | `src/theme.ts`, `src/App.m2.test.tsx` |
 | FR-44 | M3 | FEAT-009-platform | TASK-011-undo-events | `src/workspace/session.test.ts`, `src/App.m3.test.tsx` |
 | FR-45 | M2 | FEAT-008-learning | TASK-010-learning-platform | `content/examples/demo-workspace.json`, `src/App.m2.test.tsx` |
-| FR-46 | M3 | FEAT-009-platform | TASK-011-undo-events | `src/workspace/session.test.ts`, `src/App.m3.test.tsx`, `src/domain/sequence.test.ts` (placeChain) |
+| FR-46 | M3 | FEAT-009-platform | TASK-011-undo-events, TASK-014-board-pan-minimap | `src/workspace/session.test.ts`, `src/App.m3.test.tsx`, `src/App.board.test.tsx`, `src/domain/sequence.test.ts` (placeChain) |
 | FR-47…49 | v2+ | FEAT-009-platform | — | — |
 | FR-50…52 | M0/M2 | FEAT-009-platform | TASK-001-scaffold, TASK-009-research-mode | `src/test/*.test.ts`, `src/domain/research.test.ts`, `src/App.m2.test.tsx` |
-| FR-53 | M3 | FEAT-009-platform | TASK-012-polish | `src/App.m3.test.tsx` |
-| FR-54 | M3 | FEAT-009-platform | TASK-012-polish | `src/App.m3.test.tsx` |
+| FR-53 | M3 | FEAT-009-platform | TASK-012-polish, TASK-014-board-pan-minimap | `src/App.m3.test.tsx`, `src/App.board.test.tsx` |
+| FR-54 | M3 | FEAT-009-platform | TASK-012-polish, TASK-014-board-pan-minimap | `src/App.m3.test.tsx`, `src/App.board.test.tsx` |
 | FR-55 | M3 | FEAT-009-platform | TASK-011-undo-events, TASK-012-polish | `src/App.m3.test.tsx` |
 | DR-1…3 | M0 | FEAT-002-dna-studio | TASK-002-domain-core | `src/domain/sequence.test.ts` |
 | DR-4…5 | M0/M1 | FEAT-003-central-dogma | TASK-004-central-dogma | `src/domain/centralDogma.test.ts` |

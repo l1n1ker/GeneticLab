@@ -55,6 +55,8 @@ export function App() {
   const [error, setErrorText] = useState<string | null>(null);
   const [complementChoices, setComplementChoices] = useState<Record<string, BaseSymbol>>({});
   const [nucSize, setNucSize] = useState<NucSize>(readStoredNucSize);
+  /** Состояние стола до начала перетаскивания нуклеотида (для одного шага undo). */
+  const moveStartRef = useRef<LabState | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { mode, toggle: toggleTheme } = useTheme();
 
@@ -79,6 +81,7 @@ export function App() {
   function handleUndo() {
     setSelectedId(null);
     setErrorText(null);
+    moveStartRef.current = null;
     dispatch({ type: 'undo' });
   }
 
@@ -117,9 +120,26 @@ export function App() {
     setErrorText(null);
   }
 
-  /** FR-7 (v0.6): перетаскивание нуклеотида — транзиентно, без истории/ленты. */
+  /** FR-7 (v0.6–v0.7): живое перетаскивание нуклеотида; шаг истории — по окончании. */
   function handleMove(id: string, x: number, y: number) {
+    if (!moveStartRef.current) moveStartRef.current = state;
     dispatch({ type: 'move', id, x, y });
+  }
+
+  /** Конец перетаскивания: один шаг отмены и запись в ленту на весь drag. */
+  function handleMoveEnd() {
+    const start = moveStartRef.current;
+    moveStartRef.current = null;
+    if (start) dispatch({ type: 'moveEnd', previous: start });
+  }
+
+  /** Ctrl+колесо: зум размера нуклеотида (FR-53). */
+  function handleZoomStep(direction: 'in' | 'out') {
+    const order: NucSize[] = ['sm', 'md', 'lg'];
+    const idx = order.indexOf(nucSize);
+    const next =
+      order[Math.min(order.length - 1, Math.max(0, idx + (direction === 'in' ? 1 : -1)))];
+    if (next !== nucSize) handleNucSizeChange(next);
   }
 
   function handleConnect(fromId: string, toId: string) {
@@ -339,7 +359,9 @@ export function App() {
             onConnect={handleConnect}
             onRemove={handleRemove}
             onMove={handleMove}
+            onMoveEnd={handleMoveEnd}
             onDropSymbol={handleDropSymbol}
+            onZoomStep={handleZoomStep}
             nucSize={nucSize}
           />
 
