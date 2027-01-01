@@ -2,14 +2,15 @@
 // Copyright (C) 2026 GeneticLab contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Корневой компонент приложения M0: связывает Domain Core, 2D-стол, свойства цепи,
-// центральную догму и 3D-инспектор. Вся биология — в src/domain (правило SDD).
+// Корневой компонент приложения (M0–M1): связывает Domain Core, 2D-стол, свойства цепи,
+// центральную догму, мутации, ПЦР, наследование и 3D-инспектор.
+// Вся биология — в src/domain (правило SDD).
 
 import { useMemo, useState } from 'react';
 import { GhostButton, PrimaryButton } from './components/ui';
-import type { BaseSymbol } from './domain/data/nucleotides';
+import { type BaseSymbol, DNA_ALPHABET } from './domain/data/nucleotides';
 import type { DomainError } from './domain/errors';
-import { checkComplement } from './domain/sequence';
+import { checkComplement, normalizeSequence } from './domain/sequence';
 import {
   type Chain,
   chainContaining,
@@ -23,6 +24,9 @@ import {
 import { errorMessage, ru } from './i18n/ru';
 import { DnaHelix } from './inspector3d/DnaHelix';
 import { DogmaPanel } from './workspace/DogmaPanel';
+import { InheritancePanel } from './workspace/InheritancePanel';
+import { MutationPanel } from './workspace/MutationPanel';
+import { PcrPanel } from './workspace/PcrPanel';
 import { ReagentsModal } from './workspace/ReagentsModal';
 import { SequenceBoard } from './workspace/SequenceBoard';
 import { SequenceProperties } from './workspace/SequenceProperties';
@@ -78,6 +82,21 @@ export function App() {
     setComplementChoices((prev) => ({ ...prev, [`${chain.startId}:${index}`]: base }));
   }
 
+  /** FR-20: мутированная цепь кладётся на стол как новый объект (origin = мутация). */
+  function handlePlaceMutated(sequence: string) {
+    const norm = normalizeSequence(sequence);
+    if (!norm.ok) {
+      setErrorText(errorTextOf(norm));
+      return;
+    }
+    const symbols = norm.value.sequence
+      .toUpperCase()
+      .split('')
+      .filter((ch): ch is BaseSymbol => (DNA_ALPHABET as readonly string[]).includes(ch));
+    setState((prev) => placeNucleotides(prev, symbols).state);
+    setErrorText(null);
+  }
+
   function handleClear() {
     setState(createInitialState());
     setSelectedId(null);
@@ -127,6 +146,12 @@ export function App() {
           />
 
           <DogmaPanel boardSequence={activeChain?.sequence ?? ''} />
+          <MutationPanel
+            boardSequence={activeChain?.sequence ?? ''}
+            onPlaceMutated={handlePlaceMutated}
+          />
+          <PcrPanel />
+          <InheritancePanel />
         </main>
 
         <aside className="flex w-full flex-col gap-3 lg:w-[340px]">

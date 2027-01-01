@@ -13,7 +13,14 @@ export type DomainErrorCode =
   | 'SELF_CONNECTION'
   | 'CYCLE'
   | 'NOT_FOUND'
-  | 'INVALID_ALPHABET';
+  | 'INVALID_ALPHABET'
+  | 'NO_START_CODON'
+  | 'INVALID_POSITION'
+  | 'INVALID_BASE'
+  | 'NO_PRIMER_SITE'
+  | 'PRIMER_DIRECTION'
+  | 'INVALID_GENOTYPE'
+  | 'INVALID_CYCLES';
 
 export interface DomainError {
   ok: false;

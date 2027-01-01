@@ -18,10 +18,18 @@
 | FR-14 | M1 | FEAT-003-central-dogma | — | — |
 | FR-15 | M1 | FEAT-003-central-dogma | — | — |
 | FR-16 | M1 | FEAT-003-central-dogma | — | — |
-| FR-17…20 | M1 | FEAT-004-mutations | — | — |
+| FR-17 | M1 | FEAT-004-mutations | TASK-006-mutations | `src/domain/mutations.test.ts`, `src/App.m1.test.tsx` |
+| FR-18 | M1 | FEAT-004-mutations | TASK-006-mutations | `src/domain/mutations.test.ts` |
+| FR-19 | M1 | FEAT-004-mutations | TASK-006-mutations | `src/domain/mutations.test.ts`, `src/App.m1.test.tsx` |
+| FR-20 | M1 | FEAT-004-mutations | TASK-006-mutations | `src/App.m1.test.tsx` |
 | FR-21 | M2 | FEAT-004-mutations | — | — |
-| FR-22…25 | M1 | FEAT-005-pcr | — | — |
-| FR-26…28 | M1 | FEAT-006-inheritance | — | — |
+| FR-22 | M1 | FEAT-005-pcr | TASK-007-pcr | `src/domain/pcr.test.ts`, `src/App.m1.test.tsx` |
+| FR-23 | M1 | FEAT-005-pcr | TASK-007-pcr | `src/domain/pcr.test.ts`, `src/App.m1.test.tsx` |
+| FR-24 | M1 | FEAT-005-pcr | TASK-007-pcr | `src/domain/pcr.test.ts`, `src/App.m1.test.tsx` |
+| FR-25 | M2 | FEAT-005-pcr | — | — |
+| FR-26 | M1 | FEAT-006-inheritance | TASK-008-inheritance | `src/domain/inheritance.test.ts`, `src/App.m1.test.tsx` |
+| FR-27 | M1 | FEAT-006-inheritance | TASK-008-inheritance | `src/domain/inheritance.test.ts`, `src/App.m1.test.tsx` |
+| FR-28 | M2 | FEAT-006-inheritance | — | — |
 | FR-29…35 | M2 | FEAT-007-research-mode | — | — |
 | FR-36 | M0 | FEAT-001-sequence-core | TASK-005-inspector3d | `src/inspector3d/helix.test.ts`, `src/App.test.tsx` |
 | FR-37…38 | M2 | FEAT-001-sequence-core | — | — |
@@ -30,6 +38,7 @@
 | FR-50…52 | M0/M2 | FEAT-009-platform | TASK-001-scaffold | `src/i18n/*.test.ts`, `src/test/*.test.ts` |
 | DR-1…3 | M0 | FEAT-002-dna-studio | TASK-002-domain-core | `src/domain/sequence.test.ts` |
 | DR-4…5 | M0/M1 | FEAT-003-central-dogma | TASK-004-central-dogma | `src/domain/centralDogma.test.ts` |
+| DR-7 | M1 | FEAT-004-mutations | TASK-006-mutations | `src/domain/mutations.test.ts`, `src/App.m1.test.tsx` |
 | NFR-1…6 | M0/M3 | FEAT-009-platform | TASK-001-scaffold | `src/test/*.test.ts`, CI |
 
 **Правило:** пустая колонка TASK/тестов допустима только для требований будущих этапов (не текущего); на stage-gate не должно быть «сирот» среди требований этапа.
