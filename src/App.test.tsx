@@ -45,13 +45,11 @@ describe('US-1: сборка цепи ДНК из нуклеотидов (FR-1�
 
     await addNucleotides(user, ['A', 'T', 'G', 'C']);
 
-    // A → T → G → C
+    // A → T → G → C: клик по нуклеотиду, затем по другому — соединение (FR-2, v0.6)
     await user.click(screen.getByRole('button', { name: 'Аденин (A)' }));
-    await user.click(screen.getByRole('button', { name: 'Соединить с T' }));
     await user.click(screen.getByRole('button', { name: 'Тимин (T)' }));
-    await user.click(screen.getByRole('button', { name: 'Соединить с G' }));
     await user.click(screen.getByRole('button', { name: 'Гуанин (G)' }));
-    await user.click(screen.getByRole('button', { name: 'Соединить с C' }));
+    await user.click(screen.getByRole('button', { name: 'Цитозин (C)' }));
 
     expect(screen.getByText('5′-ATGC-3′')).toBeInTheDocument();
     expect(screen.getByText('3′-TACG-5′')).toBeInTheDocument();
@@ -65,7 +63,7 @@ describe('US-1: сборка цепи ДНК из нуклеотидов (FR-1�
 
     await addNucleotides(user, ['A', 'T']);
     await user.click(screen.getByRole('button', { name: 'Аденин (A)' }));
-    await user.click(screen.getByRole('button', { name: 'Соединить с T' }));
+    await user.click(screen.getByRole('button', { name: 'Тимин (T)' }));
 
     expect(screen.getByTestId('dna-helix-fallback')).toBeInTheDocument();
   });
@@ -99,13 +97,15 @@ describe('US-1: сборка цепи ДНК из нуклеотидов (FR-1�
 
     await addNucleotides(user, ['A', 'T', 'C']);
 
-    // A→T
+    // A→T кликом: A (выбор) → T (соединение), выделение переходит на T
     await user.click(screen.getByRole('button', { name: 'Аденин (A)' }));
-    await user.click(screen.getByRole('button', { name: 'Соединить с T' }));
+    await user.click(screen.getByRole('button', { name: 'Тимин (T)' }));
     expect(screen.getByText('5′-AT-3′')).toBeInTheDocument();
 
-    // у A занят 3'-конец: A→C невозможно
-    await user.click(screen.getByRole('button', { name: 'Соединить с C' }));
+    // снимаем выделение с T, выбираем A и пытаемся A→C — у A занят 3'-конец
+    await user.click(screen.getByRole('button', { name: 'Тимин (T)' }));
+    await user.click(screen.getByRole('button', { name: 'Аденин (A)' }));
+    await user.click(screen.getByRole('button', { name: 'Цитозин (C)' }));
     expect(screen.getByRole('alert')).toHaveTextContent("У нуклеотида A уже занят 3'-конец");
     expect(screen.getByText('5′-AT-3′')).toBeInTheDocument();
   });
@@ -116,9 +116,8 @@ describe('US-1: сборка цепи ДНК из нуклеотидов (FR-1�
 
     await addNucleotides(user, ['A', 'T', 'G']);
     await user.click(screen.getByRole('button', { name: 'Аденин (A)' }));
-    await user.click(screen.getByRole('button', { name: 'Соединить с T' }));
     await user.click(screen.getByRole('button', { name: 'Тимин (T)' }));
-    await user.click(screen.getByRole('button', { name: 'Соединить с G' }));
+    await user.click(screen.getByRole('button', { name: 'Гуанин (G)' }));
     expect(screen.getByText('5′-ATG-3′')).toBeInTheDocument();
 
     // удаляем T: цепь распадается на A и G

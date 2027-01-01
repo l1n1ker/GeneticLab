@@ -20,6 +20,7 @@ import {
   deriveChains,
   type LabState,
   placeChain,
+  placeNucleotideAt,
   placeNucleotides,
   removeNucleotide,
   replaceChain,
@@ -107,6 +108,20 @@ export function App() {
     setErrorText(null);
   }
 
+  /** FR-1 (v0.6): drag&drop нуклеотида из «Реактивов» в точку стола. */
+  function handleDropSymbol(symbol: string, x: number, y: number) {
+    if (!(symbol in NUCLEOTIDES)) return;
+    const r = placeNucleotideAt(state, symbol as BaseSymbol, x, y);
+    commit(r.state, { kind: 'place', data: { count: 1 } });
+    setSelectedId(r.id);
+    setErrorText(null);
+  }
+
+  /** FR-7 (v0.6): перетаскивание нуклеотида — транзиентно, без истории/ленты. */
+  function handleMove(id: string, x: number, y: number) {
+    dispatch({ type: 'move', id, x, y });
+  }
+
   function handleConnect(fromId: string, toId: string) {
     const r = connectNucleotides(state, fromId, toId);
     if (!r.ok) {
@@ -119,6 +134,36 @@ export function App() {
       kind: 'connect',
       data: { from: from?.symbol ?? '?', to: to?.symbol ?? '?' },
     });
+    setErrorText(null);
+  }
+
+  /**
+   * FR-2 (v0.6): клик по нуклеотиду — выбрать; клик по другому — соединить
+   * выбранный 3'-конец с его 5'-концом и перевести выделение на целевой
+   * (последовательная сборка цепи кликами). Повторный клик снимает выделение.
+   */
+  function handleNucleotideClick(id: string) {
+    if (selectedId === null) {
+      setSelectedId(id);
+      setErrorText(null);
+      return;
+    }
+    if (selectedId === id) {
+      setSelectedId(null);
+      return;
+    }
+    const r = connectNucleotides(state, selectedId, id);
+    if (!r.ok) {
+      setErrorText(errorTextOf(r));
+      return;
+    }
+    const from = state.nucleotides.find((n) => n.id === selectedId);
+    const to = state.nucleotides.find((n) => n.id === id);
+    commit(r.state, {
+      kind: 'connect',
+      data: { from: from?.symbol ?? '?', to: to?.symbol ?? '?' },
+    });
+    setSelectedId(id);
     setErrorText(null);
   }
 
@@ -290,8 +335,11 @@ export function App() {
             state={state}
             selectedId={selectedId}
             onSelect={setSelectedId}
+            onNucleotideClick={handleNucleotideClick}
             onConnect={handleConnect}
             onRemove={handleRemove}
+            onMove={handleMove}
+            onDropSymbol={handleDropSymbol}
             nucSize={nucSize}
           />
 

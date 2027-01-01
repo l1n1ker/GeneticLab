@@ -62,3 +62,26 @@ describe('FR-46: история отмены (sessionReducer)', () => {
     expect(s.history.length).toBe(UNDO_LIMIT);
   });
 });
+
+describe('FR-7 (v0.6): перемещение нуклеотида — транзиентное действие', () => {
+  it('move меняет координаты без истории и событий', () => {
+    const s0 = createSession(placed('A'));
+    const id = s0.lab.nucleotides[0].id;
+    const s1 = sessionReducer(s0, { type: 'move', id, x: 200, y: 150 });
+    expect(s1.lab.nucleotides[0]).toMatchObject({ x: 200, y: 150 });
+    expect(s1.history).toHaveLength(0);
+    expect(s1.events).toHaveLength(0);
+    // остальные поля состояния не тронуты
+    expect(s1.lab.bonds).toHaveLength(0);
+    expect(s1.seq).toBe(0);
+  });
+
+  it('move клампит координаты в границы стола', () => {
+    const s0 = createSession(placed('A'));
+    const id = s0.lab.nucleotides[0].id;
+    const low = sessionReducer(s0, { type: 'move', id, x: -100, y: -50 });
+    expect(low.lab.nucleotides[0]).toMatchObject({ x: 0, y: 0 });
+    const high = sessionReducer(s0, { type: 'move', id, x: 5000, y: 5000 });
+    expect(high.lab.nucleotides[0]).toMatchObject({ x: 900 - 64, y: 420 - 64 });
+  });
+});

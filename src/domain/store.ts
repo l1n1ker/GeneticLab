@@ -44,6 +44,11 @@ const ROWS = 5;
 const ORIGIN_X = 80;
 const ORIGIN_Y = 80;
 
+/** Размеры рабочего стола (FR-54); координаты нуклеотидов клампятся в границы. */
+export const BOARD_WIDTH = 900;
+export const BOARD_HEIGHT = 420;
+const CLAMP_MARGIN = 64;
+
 function makeId(prefix: string): string {
   counter += 1;
   const cryptoObj = globalThis.crypto as Crypto | undefined;
@@ -228,5 +233,40 @@ export function removeNucleotide(state: LabState, id: string): LabState {
   return {
     nucleotides: state.nucleotides.filter((n) => n.id !== id),
     bonds: state.bonds.filter((b) => b.from !== id && b.to !== id),
+  };
+}
+
+function clampX(x: number): number {
+  return Math.max(0, Math.min(BOARD_WIDTH - CLAMP_MARGIN, Math.round(x)));
+}
+
+function clampY(y: number): number {
+  return Math.max(0, Math.min(BOARD_HEIGHT - CLAMP_MARGIN, Math.round(y)));
+}
+
+/** FR-7: перемещение нуклеотида по столу (координаты клампятся в границы стола). */
+export function moveNucleotide(state: LabState, id: string, x: number, y: number): LabState {
+  return {
+    ...state,
+    nucleotides: state.nucleotides.map((n) =>
+      n.id === id ? { ...n, x: clampX(x), y: clampY(y) } : n,
+    ),
+  };
+}
+
+/** FR-1: размещение нуклеотида в точке сброса (drag&drop из «Реактивов»). */
+export function placeNucleotideAt(
+  state: LabState,
+  symbol: BaseSymbol,
+  x: number,
+  y: number,
+): { state: LabState; id: string } {
+  const id = makeId('nuc');
+  return {
+    state: {
+      ...state,
+      nucleotides: [...state.nucleotides, { id, symbol, x: clampX(x), y: clampY(y) }],
+    },
+    id,
   };
 }

@@ -2,13 +2,13 @@
 
 | FR | Этап | FEAT | TASK | Тесты |
 |---|---|---|---|---|
-| FR-1 | M0 | FEAT-002-dna-studio | TASK-003-workspace-2d | `src/workspace/*.test.tsx`, `src/App.test.tsx` |
-| FR-2 | M0 | FEAT-002-dna-studio | TASK-003-workspace-2d | `src/domain/sequence.test.ts`, `src/App.test.tsx` |
+| FR-1 | M0 | FEAT-002-dna-studio | TASK-003-workspace-2d, TASK-013-interactive-board | `src/Workspace/*.test.tsx`, `src/App.test.tsx`, `src/App.board.test.tsx` |
+| FR-2 | M0 | FEAT-002-dna-studio | TASK-003-workspace-2d, TASK-013-interactive-board | `src/domain/sequence.test.ts`, `src/App.test.tsx`, `src/App.board.test.tsx` |
 | FR-3 | M0 | FEAT-002-dna-studio | TASK-002-domain-core | `src/domain/sequence.test.ts` |
 | FR-4 | M0 | FEAT-002-dna-studio | TASK-002-domain-core | `src/domain/sequence.test.ts` |
 | FR-5 | M0 | FEAT-002-dna-studio | TASK-002-domain-core | `src/domain/sequence.test.ts` |
 | FR-6 | M0 | FEAT-002-dna-studio | TASK-003-workspace-2d | `src/App.test.tsx` |
-| FR-7 | M1 | FEAT-003-central-dogma | — | — |
+| FR-7 | M0/M1 | FEAT-002-dna-studio, FEAT-003-central-dogma | TASK-013-interactive-board | `src/App.board.test.tsx`, `src/workspace/session.test.ts`, `src/App.test.tsx` |
 | FR-8 | M0 | FEAT-002-dna-studio | TASK-002-domain-core | `src/domain/sequence.test.ts` |
 | FR-9 | M0 | FEAT-003-central-dogma | TASK-004-central-dogma | `src/domain/centralDogma.test.ts` |
 | FR-10 | M1 | FEAT-002-dna-studio | — | — |

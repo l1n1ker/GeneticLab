@@ -5,7 +5,7 @@
 // Сессия рабочего стола: история отмены (FR-46) и лента событий (FR-44).
 // Чистая логика без DOM — тестируется отдельно от UI.
 
-import type { LabState } from '../domain/store';
+import { type LabState, moveNucleotide } from '../domain/store';
 
 export type EventKind =
   | 'place'
@@ -41,13 +41,18 @@ export const UNDO_LIMIT = 20;
 
 export type SessionAction =
   | { type: 'commit'; next: LabState; event?: SessionEventInput }
-  | { type: 'undo' };
+  | { type: 'undo' }
+  | { type: 'move'; id: string; x: number; y: number };
 
 export function createSession(lab: LabState): SessionState {
   return { lab, history: [], events: [], seq: 0 };
 }
 
 export function sessionReducer(s: SessionState, a: SessionAction): SessionState {
+  if (a.type === 'move') {
+    // FR-7: перемещение нуклеотида транзиентно — без истории отмены и ленты событий.
+    return { ...s, lab: moveNucleotide(s.lab, a.id, a.x, a.y) };
+  }
   if (a.type === 'undo') {
     if (s.history.length === 0) return s;
     const lab = s.history[s.history.length - 1];
